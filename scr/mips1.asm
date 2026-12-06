@@ -22,6 +22,12 @@ quebra_linha: .asciiz "\n"
 txt_jogador: .asciiz "Jogador "
 txt_vida: .asciiz " Vida: "
 
+# matriz de dano e vantagens linha -> elemento que ataca / coluna -> elemento que defende
+
+vantagem: .word   20,  10,  20,   30	# Fogo ataca
+          .word   30,  20,  10,   20	# Agua ataca
+          .word   20,  30,  20,   10	# Terra ataca
+          .word   10,  20,  30,   20	# Natureza ataca
 
 .text
 .globl main
@@ -267,7 +273,7 @@ validar_acao:
 valida:
 	li $v0, 1			# retorno: valida
 	jr $ra
-	a
+	
 opcao_ruim:
 	li $v0, 4
 	la $a0, msg_invalida
