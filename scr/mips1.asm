@@ -12,8 +12,8 @@ msg_sair: .asciiz ">>>>> Fim de Jogo!\n"
 msg_rodada: .asciiz ">>>>> Rodada "
 msg_rodada_fim: .asciiz " <<<<< \n"
 msg_sem_energia: .asciiz ">>>>> Energia insuficiente! O ataque precisa de 15.\n"
-jog1: .word 0, 100, 50	# [elemnto, vida e energia]
-jog2: .word 1, 100, 50 
+jog1: .word 0, 100, 50, 0	# [elemnto, vida, energia, defesa]
+jog2: .word 1, 100, 50, 0
 txt_energia:  .asciiz "  Energia: "
 txt_vez: .asciiz "\nVez do Jogador "
 msg_vitoria: .asciiz "\n***** VITORIA DO JOGADOR "
@@ -66,6 +66,7 @@ vez_j1:
 
 vez_atual:
 	
+	sw $zero, 12($s2) 	#o atributo de defesa acaba aqui
 	li $v0, 4
 	la $a0, txt_vez
 	syscall
@@ -73,6 +74,7 @@ vez_atual:
 	
 	li $v0, 1
 	syscall 
+	
 #===============================================================================================================================#
 
 
@@ -142,10 +144,13 @@ atacar:
 	
 defender:
 
+	li $t1, 1
+	sw $t1, 12($s2)		# marca: quem age esta defendendo
+
 	li $v0, 4
 	la $a0, msg_defesa
-	syscall 
-	
+	syscall
+
 	j trocar_vez
 
 concentrar: 
@@ -310,4 +315,10 @@ calcular_dano:
 	add $t9, $t9, $t8		# anda até a caixinha certa
 	lw $v0, 0($t9) 			#lê o dano e devolve em $v0
 	
-	jr $ra	
+	lw $t7, 12($a1)		# quem defende esta defendendo?
+	beqz $t7, dano_pronto	# se nao (0), o dano fica como esta
+	srl $v0, $v0, 1		# se sim, divide o dano por 2 // SRL -> Shift right logical ( empurra os bits para direita e divide por 2) 
+
+dano_pronto:
+	jr $ra
+	
