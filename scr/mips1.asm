@@ -14,13 +14,13 @@ msg_rodada_fim: .asciiz " <<<<< \n"
 msg_sem_energia: .asciiz ">>>>> Energia insuficiente! O ataque precisa de 15.\n"
 jog1: .word 0, 100, 50	# [elemnto, vida e energia]
 jog2: .word 1, 100, 50 
-txt_j1: .asciiz "\nJogador 1 - Vida: "
-txt_j2: .asciiz "Jogador 2 - Vida: "
 txt_energia:  .asciiz "  Energia: "
 txt_vez: .asciiz "\nVez do Jogador "
 msg_vitoria: .asciiz "\n***** VITORIA DO JOGADOR "
 msg_fim_vit: .asciiz " *****\n"
 quebra_linha: .asciiz "\n"
+txt_jogador: .asciiz "Jogador "
+txt_vida: .asciiz " Vida: "
 
 
 .text
@@ -41,53 +41,8 @@ main:
 	
 menu_loop: 
 	
-#===============================================================================================================================#
-				#jogador 1 
-				
-	li $v0, 4
-	la $a0, txt_j1		# texto de vida do jogador 1 
-	syscall
-	
-	la $t3, jog1		# usarei o t3 para iniciliazlir o jogador 1
-	lw $a0, 4($t3) 		# lw usado para ler uma palavra de 4bytes da memória e 4($t3) porque a .word ocupa 4 bytes // aqui é a vida
-	li $v0, 1 		# a função 1 imprime um inteiro
-	syscall
-	
-	li $v0, 4
-	la $a0, txt_energia
-	syscall
-	
-	lw $a0, 8($t3)		# como foi declarado elemento, vida e energia a energia fica +8
-	li $v0, 1
-	syscall
-	
-	li $v0, 4
-	la $a0, quebra_linha
-	syscall
-	
-#===============================================================================================================================#
-				#jogador 2
+	jal mostrar_status 
 
-	li $v0, 4
-	la $a0, txt_j2		# "Jogador 2 - Vida: "
-	syscall
-
-	la $t3, jog2		# agora $t3 aponta para o jog2
-	lw $a0, 4($t3)		# vida do jogador 2
-	li $v0, 1
-	syscall
-
-	li $v0, 4
-	la $a0, txt_energia
-	syscall
-
-	lw $a0, 8($t3)		# energia do jogador 2
-	li $v0, 1
-	syscall
-
-	li $v0, 4
-	la $a0, quebra_linha
-	syscall
 #===============================================================================================================================#
 				# decide a vez do jogador
 				
@@ -211,7 +166,7 @@ trocar_vez:
 
 sem_energia:
 	
-	li $v0, 4	# mostrando a mensagem de sem energia SEM passar a vez
+	li $v0, 4		# mostrando a mensagem de sem energia SEM passar a vez
 	la $a0, msg_sem_energia
 	syscall
 	j menu_loop
@@ -223,3 +178,61 @@ sair:
 	li $v0, 10 		# Função 10 para encerrar o programa
 	syscall 
 	
+mostrar_jogador: 
+	
+	# $a0 -> endereço do jog1 ou jog2
+	# $a1 -> número do jogador 1 ou 2 
+	
+	move $t3, $a0		# guarda o endereço do jogador
+	move $t4, $a1		# guarda o número do jogador
+	
+	li $v0, 4
+	la $a0, txt_jogador 
+	syscall 
+	
+	li $v0, 1
+	move $a0, $t4		# 1 ou 2 
+	syscall 
+	
+	li $v0, 4
+	la $a0, txt_vida 
+	syscall
+	
+	lw $a0, 4($t3) 		# vida (endereço+4)
+	li $v0, 1 
+	syscall 
+	
+	li $v0, 4
+	la $a0, txt_energia 
+	syscall
+	 
+	lw $a0, 8($t3)		#enregia (endereço+8)
+	li $v0, 1 
+	syscall 
+	
+	li $v0, 4
+	la $a0, quebra_linha
+	syscall
+	
+	jr $ra 			#jump register ( volto para o endereço que está guardado em $RA ) 
+
+mostrar_status: 
+	
+	addi $sp, $sp, -4 	#abrindo espaço na pilha 
+	sw $ra, 0($sp) 		#guardando o endereço 
+	
+	li $v0, 4 
+	la $a0, quebra_linha
+	syscall
+	
+	la $a0, jog1
+	li $a1, 1
+	jal mostrar_jogador 	#mudo o $RA
+	
+	la $a0, jog2
+	li $a1, 2 
+	jal mostrar_jogador 
+	
+	lw $ra, 0 ($sp) 
+	addi $sp, $sp, 4 	#devolve o espaço no vetor 
+	jr $ra 			#menu loop
