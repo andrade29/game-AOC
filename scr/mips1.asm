@@ -13,7 +13,7 @@ msg_rodada: .asciiz ">>>>> Rodada "
 msg_rodada_fim: .asciiz " <<<<< \n"
 msg_sem_energia: .asciiz ">>>>> Energia insuficiente! O ataque precisa de 15.\n"
 jog1: .word 0, 100, 50, 0	# [elemnto, vida, energia, defesa]
-jog2: .word 1, 100, 50, 0
+jog2: .word 3, 100, 50, 0	# 0 fogo, 1 água, 2 terra, 3 natureza
 txt_energia:  .asciiz "  Energia: "
 txt_vez: .asciiz "\nVez do Jogador "
 msg_vitoria: .asciiz "\n***** VITORIA DO JOGADOR "
@@ -21,6 +21,13 @@ msg_fim_vit: .asciiz " *****\n"
 quebra_linha: .asciiz "\n"
 txt_jogador: .asciiz "Jogador "
 txt_vida: .asciiz " Vida: "
+nome_fogo:     .asciiz "Fogo"
+nome_agua:     .asciiz "Agua"
+nome_terra:    .asciiz "Terra"
+nome_natureza: .asciiz "Natureza"
+nomes_elem:    .word nome_fogo, nome_agua, nome_terra, nome_natureza	# vetor de enderecos
+txt_abre:      .asciiz " ("
+txt_fecha:     .asciiz ")"
 
 # matriz de dano e vantagens linha -> elemento que ataca / coluna -> elemento que defende
 
@@ -218,6 +225,26 @@ mostrar_jogador:
 	move $a0, $t4		# 1 ou 2 
 	syscall 
 	
+#==========================================================================================#
+		#mostrar elemento 
+		
+	li $v0, 4
+	la $a0, txt_abre	
+	syscall
+
+	lw $t5, 0($t3)		# elemento do jogador (offset 0): 0 a 3
+	li $t6, 4
+	mul $t5, $t5, $t6	# elemento x 4 = deslocamento em bytes
+	la $t6, nomes_elem	# inicio do vetor de enderecos
+	add $t6, $t6, $t5	# anda ate a posicao do elemento
+	lw $a0, 0($t6)		# $a0 = endereco da string com o nome
+	li $v0, 4
+	syscall			
+#==========================================================================================#
+
+	li $v0, 4
+	la $a0, txt_fecha	
+	syscall
 	li $v0, 4
 	la $a0, txt_vida 
 	syscall
