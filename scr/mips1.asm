@@ -124,9 +124,13 @@ atacar:
 	addi $t2, $t2, -15 	# aqui o jogador perde energia por ataque
 	sw $t2, 8($s2) 		# faz a gravação/atualização na memória
 	
+	move $a0, $s2		# parametro 1: quem ataca
+	move $a1, $s3		# parametro 2: quem defende
+	jal calcular_dano	# $v0 = dano pela matriz
+
 	lw $t3, 4($s3)		# lendo da memória a vida do ALVO
-	addi $t3, $t3, -20	# alvo perde 20 de vida
-	sw $t3, 4($s3)		
+	sub $t3, $t3, $v0	# alvo perde o dano calculado
+	sw $t3, 4($s3)	
 	
 	li $v0, 4 
 	la $a0, msg_ataque 	# a0 recebe o endereço de memória da string ' msg_ataque ' 
@@ -287,3 +291,23 @@ sem_energia_v:
 	syscall
 	li $v0, 0			# retorno: invalida
 	jr $ra
+
+calcular_dano:
+	
+	# cálculo de dano da matriz 
+	# $a0 -> quem ataca $a1 -> quem defende
+	# $v0 = dano ( 10 , 20 , 30 )
+	
+	lw $t5, 0($a0) 			#elemento de quem ataca -> linha (offset 0 do vetor)
+	lw $t6, 0($a1)			#quem defende = coluna
+	
+	li $t7, 4 
+	mul $t8, $t5, $t7		# linha x 4
+	add $t8, $t8, $t6		# Adiciona na coluna para ver o número da ' caixa no vetor ' ( 4 bytes )
+	mul $t8, $t8, $t7		# caixa do vetor x 4 = deslocamento em bytes
+	
+	la $t9, vantagem		# endereço onde a matriz começa
+	add $t9, $t9, $t8		# anda até a caixinha certa
+	lw $v0, 0($t9) 			#lê o dano e devolve em $v0
+	
+	jr $ra	
