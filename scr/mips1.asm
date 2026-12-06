@@ -36,6 +36,7 @@ main:
 	la $a0, subtitulo
 	syscall 
 	
+	li $s0, 0 		# contador de rodadas comeca em 0 (so uma vez, fora do laco)
 	li $s1, 0 		# registrador $s são usados para guardar valores a longo prazo e que não podem se perder // carregando o jogador 1
 	
 	
@@ -80,6 +81,13 @@ vez_atual:
 	syscall 
 	move $t0, $v0 		# A entrada do usuário passa para o registrador temporário t0 
 	
+	beq $t0, $zero, sair	# se o t0 for igual a zero, pulo para a flag de saída do programa
+	
+	move $a0, $s2		# parametro 1: endereco de quem age
+	move $a1, $t0		# parametro 2: acao escolhida
+	jal validar_acao	# $v0 = 1 valida, 0 invalida
+	beqz $v0, menu_loop	# invalida: volta ao menu sem contar rodada e sem passar a vez
+	
 	addi $s0, $s0, 1  	#contador de rodadas
 	
 	li $v0, 4
@@ -92,9 +100,7 @@ vez_atual:
 	
 	li $v0, 4
 	la $a0, msg_rodada_fim
-	syscall 
-	
-	beq $t0, $zero, sair	# se o t0 for igual a zero, pulo para a flag de saída do programa 
+	syscall  
 	
 	li $t1, 1
 	beq $t0, $t1, atacar 	#se o t1 for igual a um, pulo para a flag de atacar...
@@ -102,21 +108,12 @@ vez_atual:
 	li $t1, 2 
 	beq $t0, $t1, defender 	# " " " " 
 	
-	li $t1, 3
-	beq $t0, $t1, concentrar # " " " " 
-	
-	li $v0, 4 
-	la $a0, msg_invalida 	# Caso a entrada não seja 1,2,3 aparece uma mensagem inválida
-	syscall 
-	
-	j menu_loop 		# jump para o início da flag menu_loop
+	j concentrar		# se nao e 1 nem 2, so pode ser 3 (validar_acao ja descartou o resto)
 	
 
 atacar: 
 	
 	lw $t2, 8($s2)		# lendo da memória a energia do ATUAL JOGADOR e carregando no registrador
-	li $t1, 15
-	blt $t2, $t1, sem_energia	# se a energia atual for menor que 15 jump para sem_energia
 	
 	addi $t2, $t2, -15 	# aqui o jogador perde energia por ataque
 	sw $t2, 8($s2) 		# faz a gravação/atualização na memória
@@ -129,6 +126,7 @@ atacar:
 	la $a0, msg_ataque 	# a0 recebe o endereço de memória da string ' msg_ataque ' 
 	syscall 
 	
+	blez $t3, vitoria 	# aqui verifica se a vida do alvo é <= 0, se for fim de jogo e VITÓRIA // BLEZ -> Branch if Less Than or equal to zero
 	
 	j trocar_vez
 	
@@ -163,13 +161,24 @@ trocar_vez:
 	xori $s1, $s1, 1 	# 0 vira 1 e 1 vira 0
 	j menu_loop
 	
-
-sem_energia:
+vitoria:
 	
-	li $v0, 4		# mostrando a mensagem de sem energia SEM passar a vez
-	la $a0, msg_sem_energia
+	li $v0, 4 
+	la $a0, msg_vitoria 	#mensagem de vitória do jogador
 	syscall
-	j menu_loop
+	
+	addi $a0, $s1, 1 	# mostra quem estava na vez e venceu, mostra 1 ou 2 
+	li $v0 , 1
+	syscall
+	
+	li $v0, 4 
+	la $a0, msg_fim_vit
+	syscall
+	
+	li $v0, 10
+	syscall
+	
+	
 sair:
 
 	li $v0, 4
@@ -236,3 +245,39 @@ mostrar_status:
 	lw $ra, 0 ($sp) 
 	addi $sp, $sp, 4 	#devolve o espaço no vetor 
 	jr $ra 			#menu loop
+	
+validar_acao:
+	
+	# $a0 -> endereço de quem age
+	# $a1 -> ação escolhida 
+	# $v0 = 1 válida, 0 inválida 
+	
+	move $t3, $a0 		# guarda o endereco: o $a0 vai ser usado no syscall
+	
+	blt $a1, $zero, opcao_ruim	# acao < 0: invalida
+	li $t1, 3
+	bgt $a1, $t1, opcao_ruim	# acao > 3: invalida
+	
+	li $t1, 1
+	bne $a1, $t1, valida		# nao e ataque: nao precisa checar energia
+	lw $t2, 8($t3)			# e ataque: le a energia de quem age
+	li $t1, 15
+	blt $t2, $t1, sem_energia_v	# energia < 15: invalida
+	
+valida:
+	li $v0, 1			# retorno: valida
+	jr $ra
+	a
+opcao_ruim:
+	li $v0, 4
+	la $a0, msg_invalida
+	syscall
+	li $v0, 0			# retorno: invalida (depois do syscall, que tambem usa o $v0)
+	jr $ra
+	
+sem_energia_v:
+	li $v0, 4
+	la $a0, msg_sem_energia
+	syscall
+	li $v0, 0			# retorno: invalida
+	jr $ra
