@@ -36,6 +36,11 @@ vantagem: .word   20,  10,  20,   30	# Fogo ataca
           .word   20,  30,  20,   10	# Terra ataca
           .word   10,  20,  30,   20	# Natureza ataca
 
+# ------------------------- SORTEIO (NOVO) -------------------------
+txt_modo:       .asciiz "\nModo de jogo: [1] Normal (sorteio)  [2] Teste (sorteio sempre igual)\nModo: "
+msg_modo_inv:   .asciiz ">>>>> Modo invalido! Digite 1 ou 2.\n"
+msg_sorteio:    .asciiz "\nOs elementos foram sorteados!\n"
+
 .text
 .globl main
 
@@ -48,6 +53,9 @@ main:
 	li $v0, 4
 	la $a0, subtitulo
 	syscall 
+	
+	jal escolher_modo	# [1] normal ou [2] teste (semente fixa)
+	jal sortear_elementos	# sorteia o elemento de cada jogador
 	
 	li $s0, 0 		# contador de rodadas comeca em 0 (so uma vez, fora do laco)
 	li $s1, 0 		# registrador $s são usados para guardar valores a longo prazo e que não podem se perder // carregando o jogador 1
@@ -349,3 +357,56 @@ calcular_dano:
 dano_pronto:
 	jr $ra
 	
+escolher_modo:
+
+
+modo_de_novo:
+	li $v0, 4
+	la $a0, txt_modo
+	syscall
+	li $v0, 5		# le o modo
+	syscall
+	move $t0, $v0
+
+	li $t1, 1
+	beq $t0, $t1, modo_pronto	# 1: normal, nao precisa fazer nada
+	li $t1, 2
+	beq $t0, $t1, modo_teste	# 2: teste
+
+	li $v0, 4		# qualquer outro numero: invalido
+	la $a0, msg_modo_inv
+	syscall
+	j modo_de_novo
+
+modo_teste:
+	li $v0, 40		# syscall 40: define a semente do gerador
+	li $a0, 0		# gerador numero 0
+	li $a1, 42		# semente fixa
+	syscall
+
+modo_pronto:
+	jr $ra
+
+
+sortear_elementos:
+
+	# sorteia o elemento (0 a 3) de cada jogador e grava no offset 0 do vetor
+
+	li $v0, 42		# syscall 42: inteiro aleatorio em [0, $a1)
+	li $a0, 0		# gerador numero 0
+	li $a1, 4		# de 0 a 3
+	syscall			# resultado volta em $a0
+	la $t0, jog1
+	sw $a0, 0($t0)		# elemento do jogador 1
+
+	li $v0, 42
+	li $a0, 0
+	li $a1, 4
+	syscall
+	la $t0, jog2
+	sw $a0, 0($t0)		# elemento do jogador 2
+
+	li $v0, 4
+	la $a0, msg_sorteio
+	syscall
+	jr $ra
