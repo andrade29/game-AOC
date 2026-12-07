@@ -342,9 +342,9 @@ calcular_dano:
 	add $t9, $t9, $t8		# anda até a caixinha certa
 	lw $v0, 0($t9) 			#lê o dano e devolve em $v0
 	
-	lw $t7, 12($a1)		# quem defende esta defendendo?
-	beqz $t7, dano_pronto	# se nao (0), o dano fica como esta
-	srl $v0, $v0, 1		# se sim, divide o dano por 2 // SRL -> Shift right logical ( empurra os bits para direita e divide por 2) 
+	lw $t7, 12($a1)			# quem defende esta defendendo?
+	beqz $t7, dano_pronto		# se nao (0), o dano fica como esta
+	srl $v0, $v0, 1			# se sim, divide o dano por 2 // SRL -> Shift right logical ( empurra os bits para direita e divide por 2) 
 
 dano_pronto:
 	jr $ra
