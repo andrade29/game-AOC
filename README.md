@@ -152,4 +152,4 @@ docs/
 
 ## Vídeo
 
-Link do vídeo de apresentação: _(adicionar link)_
+Link do vídeo de apresentação: https://drive.google.com/drive/folders/1MRW7w9dXQEN8Th3rXwLcjBRh18z8yh8R?usp=drive_link
